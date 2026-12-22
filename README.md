@@ -9,8 +9,9 @@ Sistem je sestavljen iz dveh delov za maksimalno stabilnost:
 
 1.  **`bot.py` (Srce sistema):**
     * **Relaying:** Preusmerja `m!play` ukaze v namenski `#music` kanal z avtomatskim iskanjem naslovov pesmi preko `yt-dlp`.
-    * **Cleanup:** V kanalu `lobby` takoj briše napačne ukaze (npr. `/play`) in po 5 sekundah odstrani obvestila drugih glasbenih botov (Jockie Music, Chip, itd.).
+    * **Cleanup:** V vseh kanalih razen `music`  takoj briše napačne ukaze (npr. `/play`) in po 5 sekundah odstrani obvestila drugih glasbenih botov (Jockie Music, Chip, itd.).
     * **Smart Restart:** Omogoča ukaz `!restart`, ki varno ugasne bota, da se lahko naloži nova koda.
+    * * **Smart Clean:** Omogoča ukaz `!clean`, ki varno počisti sporočila botov, ki so ostala v kanalu.
     * **Preko yt-dlp** poišče pravi naslov pesmi preden jo zapiše. 
 
 2.  **`watchbot.py` (Nadzornik):**
@@ -74,6 +75,7 @@ Pred zagonom uredi naslednje spremenljivke:
 ## Ostalo
 
 * ###### Ukaz: `!Restart`
+* * ###### Ukaz: `!Clean`
 * ###### Discord Portal: https://discord.com/developers/home
 * ###### Inštalacija bi morala tudi delovati v Windows Sandboxu za varno testiranje.  
 * ###### Music RelayBot: [https://discord.com/oauth2/authorize?client_id=1435793486141067527](https://discord.com/oauth2/authorize?client_id=1435793486141067527&permissions=76800&integration_type=0&scope=bot)
