@@ -15,7 +15,6 @@ import yt_dlp
 BASE_DIR = Path(__file__).resolve().parent
 
 # --- NASTAVITEV LOGIRANJA ---
-# Zdaj bo program pravilno zapisoval dogodke v relay_bot.log
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(message)s",
@@ -39,17 +38,27 @@ def get_real_title(query):
     except: return query
 
 # --- KONFIGURACIJA ---
-TOKEN = ""
+TOKEN = "xxxxx"
 MUSIC_CHANNEL_NAME = "music"
-LOBBY_CHANNEL_NAME = "lobby" # Kanal kjer briše obvestila ostalih botov
-OTHER_BOTS = ["Jockie Music", "Chip", "DJ-bot", "Rythm"]
-OWNER_ID =   # <-- TUKAJ VNESI SVOJ DISCORD USER ID ZA !restart
+OTHER_BOTS = ["Jockie Music", "Chip", "DJ-bot", "Rythm", "WITCHER"]
+OWNER_ID = 0 # <-- TUKAJ VNESI SVOJ DISCORD USER ID ZA !restart in !clean
 
-VALID_PREFIXES = ("m!play ", "m!p ", "m!play", "m!p")
+VALID_PREFIXES = ("m!play ", "m!p ", "m!play", "m!p", "m!")
 WRONG_PREFIXES = ("!play", "#play", "$play", ".play", "-play", "ch!play", "c!play", "/play")
 
 intents = discord.Intents.default()
-intents.message_content = True 
+intents.message_content = True
+
+
+def is_music_bot(message):
+    return message.author.bot and any(name.lower() in message.author.name.lower() for name in OTHER_BOTS)
+
+
+def is_trash(message):
+    """Kaj pobriše !clean."""
+    text = message.content.strip().lower()
+    return is_music_bot(message) or text.startswith(("m!",) + WRONG_PREFIXES)
+
 
 class RelayBot(discord.Client):
     async def on_ready(self):
@@ -62,32 +71,42 @@ class RelayBot(discord.Client):
         lower_content = content.lower()
 
         # --- SMART BOOT-UP / HOT RELOAD ---
-        # Ugasne skripto. Task Scheduler ali watchbot jo bo znova zagnal.
         if lower_content == "!restart" and message.author.id == OWNER_ID:
             await message.delete()
             confirm = await message.channel.send("🔄 Restartiram...")
             await asyncio.sleep(1)
             await confirm.delete()
             logging.info("Sprožen ročni restart preko Discorda (!restart).")
-            os._exit(0) 
+            os._exit(0)
 
-        # --- ČIŠČENJE DRUGIH BOTOV (IZKLJUČNO V LOBBY KANALU) ---
+        # --- ČIŠČENJE DRUGIH BOTOV (POVSOD, RAZEN V #music) ---
         if message.author.bot:
-            if message.channel.name == LOBBY_CHANNEL_NAME:
-                if any(name.lower() in message.author.name.lower() for name in OTHER_BOTS):
-                    await asyncio.sleep(5)
-                    try: await message.delete()
-                    except: pass
+            if message.channel.name != MUSIC_CHANNEL_NAME and is_music_bot(message):
+                await asyncio.sleep(5)
+                try:
+                    await message.delete()
+                    logging.info(f"Izbrisano sporočilo bota {message.author.name} v #{message.channel.name}")
+                except discord.NotFound: pass
+                except discord.HTTPException as e:
+                    logging.error(f"Brisanje ni uspelo v #{message.channel.name}: {e}")
             return
-        
+
         # Ignoriramo, če pišemo v #music
         if message.channel.name == MUSIC_CHANNEL_NAME: return
 
-        # --- ČIŠČENJE NAPAČNIH UKAZOV V LOBBYJU ---
-        if message.channel.name == LOBBY_CHANNEL_NAME and any(lower_content.startswith(p) for p in WRONG_PREFIXES):
+        # --- ROČNO ČIŠČENJE STARIH SPOROČIL ---
+        if lower_content == "!clean" and message.author.id == OWNER_ID:
+            await message.delete()
+            deleted = await message.channel.purge(limit=200, check=is_trash)
+            await message.channel.send(f"🧹 Izbrisanih sporočil: {len(deleted)}", delete_after=10)
+            logging.info(f"!clean v #{message.channel.name}: {len(deleted)} sporočil")
+            return
+
+        # --- ČIŠČENJE NAPAČNIH UKAZOV ---
+        if any(lower_content.startswith(p) for p in WRONG_PREFIXES):
             try: await message.delete()
             except: pass
-            
+
             msg = "izberi `/play` iz menija ali uporabi `m!play`." if "/play" in lower_content else "napačen prefix! Uporabi `m!play`."
             err_msg = await message.channel.send(f"⚠️ **{message.author.display_name}**, {msg}")
             logging.info(f"Izbrisan napačen ukaz od {message.author.name}: {content}")
@@ -107,12 +126,12 @@ class RelayBot(discord.Client):
                 if not user_query: return
 
                 real_title = await asyncio.to_thread(get_real_title, user_query)
-                
+
                 # Zapis v #music
                 await music_channel.send(f"**{message.author.display_name}** igra: `{real_title}`")
                 await music_channel.send(content)
                 logging.info(f"Relayed song '{real_title}' from {message.author.name}")
-                
+
                 # Potrdilo v Lobbyju
                 confirm = await message.channel.send(f"✅ **{message.author.display_name}**, skladba preusmerjena.")
                 await asyncio.sleep(10)
