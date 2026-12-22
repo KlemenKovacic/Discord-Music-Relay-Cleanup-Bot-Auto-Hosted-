@@ -40,9 +40,10 @@ def get_real_title(query):
 # --- KONFIGURACIJA ---
 TOKEN = "xxxxx"
 MUSIC_CHANNEL_NAME = "music"
-OTHER_BOTS = ["Jockie Music", "Chip", "DJ-bot", "Rythm", "WITCHER"]
+OTHER_BOTS = ["Jockie Music", "Chip", "DJ-bot", "Rythm"]
 OWNER_ID = 0 # <-- TUKAJ VNESI SVOJ DISCORD USER ID ZA !restart in !clean
 
+# --- LAHKO OSTANE SAMO "M!". KEEP IN MIND, DA BOT IMA VEČ KOMAND, KI SE ZAČNEJO Z "m!".
 VALID_PREFIXES = ("m!play ", "m!p ", "m!play", "m!p", "m!")
 WRONG_PREFIXES = ("!play", "#play", "$play", ".play", "-play", "ch!play", "c!play", "/play")
 
